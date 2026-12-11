@@ -1,0 +1,31 @@
+{
+  "brand": "Harbor Weather Desk",
+  "networks": [
+    {
+      "name": "weather_wwaw",
+      "front_man": "harbor_weather_agent",
+      "hocon": "./weather_wwaw.network.json",
+      "description": "Provides coastal weather forecasts and marine wind advisories for Marrow Point.",
+      "tags": ["weather", "coastal", "wwaw"],
+      "sample_queries": [
+        "What is the wind forecast for Saturday morning?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Read-only public marine weather network."
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "direct_byok": true
+  }
+}

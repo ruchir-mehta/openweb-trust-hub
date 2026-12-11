@@ -1,0 +1,26 @@
+{
+  "name": "@openweb/trust-discovery",
+  "version": "0.1.0",
+  "description": "Cross-protocol agent discovery, 3-layer deterministic trust verification, and WWAW/A2A/NLWeb adapters for the Open Agentic Web.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./protocols": "./src/protocols.js",
+    "./adapters": "./src/adapters.js",
+    "./discovery": "./src/discovery.js",
+    "./trust": "./src/trust.js",
+    "./consent-guard": "./src/consent-guard.js",
+    "./trust-card": "./src/trust-card.js"
+  },
+  "keywords": [
+    "open-agentic-web",
+    "wwaw",
+    "a2a",
+    "nlweb",
+    "mcp",
+    "trust",
+    "discovery"
+  ],
+  "license": "Apache-2.0"
+}

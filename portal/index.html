@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenWeb Trust &amp; Discovery Hub — WWAW · A2A · NLWeb/MCP</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./assistant.css" />
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="eyebrow">Open Agentic Web · MVP Profile 0.3 · Cross-Protocol Trust Layer</div>
+      <h1>OpenWeb Trust &amp; Discovery Hub</h1>
+      <p class="subtitle">
+        Find agents across <strong>WWAW</strong> (<code>agent-manifest.json</code>),
+        <strong>A2A</strong> (<code>agent-card.json</code>), and <strong>NLWeb / MCP</strong>,
+        audit safety deterministically in your browser with zero API keys, and connect safely with <strong>Mozilla Otari</strong>.
+      </p>
+      <div class="hero-pills">
+        <span class="pill">Zero-Key Deterministic Workbench</span>
+        <span class="pill">3-Layer Trust Verification</span>
+        <span class="pill">SHA-256 Pinning &amp; ECDSA P-256</span>
+        <span class="pill">Callable by Peer Sites (Action Bridge)</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <nav class="tabs" role="tablist" aria-label="Workbench modes">
+      <button class="tab active" data-tab="discover" role="tab" aria-selected="true">1. Discover &amp; Probe</button>
+      <button class="tab" data-tab="trust" role="tab" aria-selected="false">2. Trust Inspector &amp; Signing</button>
+      <button class="tab" data-tab="adapter" role="tab" aria-selected="false">3. Protocol Adapter Studio</button>
+      <button class="tab" data-tab="sdk" role="tab" aria-selected="false">4. Drop-in SDK</button>
+    </nav>
+
+    <!-- TAB 1: DISCOVER & PROBE -->
+    <section id="panel-discover" class="panel active" role="tabpanel">
+      <div class="panel-head">
+        <div>
+          <h2>Cross-Protocol Agent Discovery</h2>
+          <p>Search indexed endpoints or paste any live WWAW, A2A, or NLWeb/MCP URL to probe and score it.</p>
+        </div>
+      </div>
+
+      <form id="discover-form" class="toolbar">
+        <input id="discover-query" type="search" placeholder="Search capabilities (e.g. travel, pricing, audit) or paste https://..." />
+        <select id="discover-protocol" aria-label="Filter by protocol">
+          <option value="">All Protocols</option>
+          <option value="wwaw">WWAW (agent-manifest.json)</option>
+          <option value="a2a">A2A (agent-card.json)</option>
+          <option value="nlweb">NLWeb / MCP</option>
+        </select>
+        <button type="submit" class="btn primary">Search / Probe</button>
+      </form>
+
+      <div class="quick-links" id="demo-quick-links">
+        <span class="quick-label">Quick probes:</span>
+        <button type="button" class="chip" data-probe-url="https://worldwideagenticweb.org/">WWAW Official</button>
+        <button type="button" class="chip" data-probe-url="https://pricing-beacon-hub.github.io/pricing_beacon">Pricing Beacon (WWAW+MCP)</button>
+        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/wwaw-weather/weather_wwaw">Demo WWAW</button>
+        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/a2a-travel/">Demo A2A Card</button>
+        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/nlweb-catalog/">Demo NLWeb/MCP</button>
+        <button type="button" class="chip warn" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/rogue-shop/rogue_shop">Demo Rogue Site</button>
+      </div>
+
+      <div id="discover-status" class="status-line"></div>
+      <div id="discover-results" class="card-grid"></div>
+    </section>
+
+    <!-- TAB 2: TRUST INSPECTOR & SIGNING -->
+    <section id="panel-trust" class="panel" role="tabpanel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>3-Layer Deterministic Trust Inspector</h2>
+          <p>Verify transport/CORS, scan instructions for prompt injection &amp; BiDi stego, pin SHA-256 digests, and sign/verify ECDSA P-256 attestations.</p>
+        </div>
+      </div>
+
+      <form id="trust-form" class="toolbar">
+        <input id="trust-url" type="url" placeholder="https://example.com/agent_network" required />
+        <input id="trust-pin" type="text" placeholder="Optional expected SHA-256 (auto-filled if pinned)" />
+        <button type="submit" class="btn primary">Verify Trust</button>
+      </form>
+
+      <div class="trust-actions-bar">
+        <button type="button" id="btn-pin-current" class="btn" disabled>Pin Current SHA-256</button>
+        <button type="button" id="btn-simulate-drift" class="btn" disabled>Simulate 1-Byte Drift Check</button>
+        <button type="button" id="btn-clear-pin" class="btn">Clear Saved Pin</button>
+      </div>
+
+      <div id="trust-status" class="status-line"></div>
+      <div id="trust-card-mount"></div>
+
+      <details class="sub-box">
+        <summary>Layer 3: Publisher ECDSA P-256 Attestation Studio (Web Crypto)</summary>
+        <p>Generate an ES256 keypair in your browser and sign the currently verified agent's SHA-256 fingerprint into a portable <code>/.well-known/agent-trust.json</code> file.</p>
+        <div class="trust-actions-bar">
+          <button type="button" id="btn-gen-keys" class="btn">Generate P-256 Keypair</button>
+          <button type="button" id="btn-sign-attestation" class="btn primary" disabled>Sign Current Agent Attestation</button>
+        </div>
+        <pre id="attestation-output" class="code-box">// Verify an agent above, generate keys, then click Sign to produce /.well-known/agent-trust.json</pre>
+      </details>
+    </section>
+
+    <!-- TAB 3: PROTOCOL ADAPTER STUDIO -->
+    <section id="panel-adapter" class="panel" role="tabpanel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Cross-Protocol Adapter Studio</h2>
+          <p>Convert an A2A AgentCard or NLWeb/MCP endpoint into a WWAW <code>.network.json</code> + <code>agent-manifest.json</code> snippet, or export a WWAW site as an A2A AgentCard.</p>
+        </div>
+      </div>
+
+      <form id="adapter-form" class="toolbar">
+        <input id="adapter-url" type="url" placeholder="https://openweb-agent-demos-493778987621.us-central1.run.app/a2a-travel/" required />
+        <select id="adapter-format" aria-label="Target conversion format">
+          <option value="auto">Auto-detect conversion</option>
+          <option value="a2a_to_wwaw">A2A AgentCard → WWAW Network</option>
+          <option value="nlweb_to_wwaw">NLWeb / MCP → WWAW Network</option>
+          <option value="wwaw_to_a2a">WWAW Site → A2A AgentCard</option>
+        </select>
+        <button type="submit" class="btn primary">Generate Adapter</button>
+      </form>
+
+      <div id="adapter-status" class="status-line"></div>
+      <pre id="adapter-output" class="code-box">// Generated adapter JSON will appear here</pre>
+    </section>
+
+    <!-- TAB 4: DROP-IN SDK -->
+    <section id="panel-sdk" class="panel" role="tabpanel" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Drop-in Community Integration</h2>
+          <p>Add pre-consent Trust Verification and dynamic link discovery to any WWAW site in 4 lines without modifying <code>runtime/</code>.</p>
+        </div>
+      </div>
+      <pre class="code-box">import { wrapConsent, wrapLinkResolver, registerTrustCardElement } from "./lib/openweb-trust/index.js";
+
+registerTrustCardElement();
+
+// 1. Automatically audit peers &amp; block critical risks before the consent card:
+wrapConsent(booted.engine, {
+  blockOnCritical: true,
+  autoPinOnAllow: true,
+  onReport: (report) =&gt; {
+    const card = document.createElement("agent-trust-card");
+    card.report = report;
+    document.querySelector("#consent-trust-preview").replaceChildren(card);
+  },
+});
+
+// 2. Dynamically resolve unbound symbolic peer links from your directory:
+wrapLinkResolver(booted.engine, directory);</pre>
+    </section>
+
+    <!-- WWAW ASSISTANT SECTION -->
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <div class="assistant-head">
+        <div>
+          <h2 id="assistant-heading">Ask OpenWeb Trust &amp; Discovery Concierge</h2>
+          <p>Runs in your browser using the WWAW reference runtime, Mozilla Otari (<code>alibaba/qwen3.8-flash</code>), or your own LLM key.</p>
+        </div>
+      </div>
+      <p class="assistant-note">
+        Your chat messages and tool results go only to the LLM provider you choose in <strong>AI model settings</strong>.
+        Public discovery and verification actions are also shared read-only via this site's WWAW Action Bridge.
+      </p>
+      <div id="consent-trust-preview" aria-live="polite"></div>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the zero-key workbench above still works.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

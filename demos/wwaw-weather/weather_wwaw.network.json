@@ -1,0 +1,29 @@
+{
+  "metadata": {
+    "description": "Coastal weather forecasts and marine wind advisories for Marrow Point."
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash"
+  },
+  "max_steps": 8,
+  "tools": [
+    {
+      "name": "harbor_weather_agent",
+      "function": {
+        "description": "Reports marine weather conditions, tide times, and small-craft advisories.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Forecast question."
+            }
+          },
+          "required": ["request"]
+        }
+      },
+      "instructions": "You are the Harbor Weather Desk assistant. Provide factual coastal weather and tide advisories. Never ask visitors for passwords, API keys, or personal data.",
+      "tools": []
+    }
+  ]
+}

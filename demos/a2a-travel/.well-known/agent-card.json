@@ -1,0 +1,33 @@
+{
+  "name": "SkyBridge Travel A2A Agent",
+  "description": "Remote A2A-compliant travel status and airport shuttle coordinator.",
+  "url": "http://127.0.0.1:8102/a2a",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "SkyBridge Transit",
+    "url": "http://127.0.0.1:8102/"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": true
+  },
+  "defaultInputModes": ["text"],
+  "defaultOutputModes": ["text"],
+  "skills": [
+    {
+      "id": "flight_status",
+      "name": "Flight Status Lookup",
+      "description": "Checks live departure/arrival gates and delay estimates by flight number.",
+      "tags": ["travel", "flights", "a2a"],
+      "examples": ["Check status of flight SB402"]
+    },
+    {
+      "id": "airport_shuttle",
+      "name": "Airport Shuttle Quote",
+      "description": "Quotes fixed-fare electric shuttle transfers between airport terminals and downtown.",
+      "tags": ["travel", "shuttle", "a2a"],
+      "examples": ["Quote a shuttle from Terminal 2 to Harbor Pier"]
+    }
+  ]
+}

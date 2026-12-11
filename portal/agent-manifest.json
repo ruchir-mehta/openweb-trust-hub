@@ -1,0 +1,82 @@
+{
+  "brand": "OpenWeb Trust & Discovery Hub",
+  "networks": [
+    {
+      "name": "openweb_trust_hub",
+      "front_man": "trust_discovery_concierge",
+      "hocon": "./openweb_trust_hub.network.json",
+      "description": "Discover agents across WWAW, A2A, and NLWeb/MCP, verify 3-layer trust before consent, and generate protocol adapters.",
+      "tags": [
+        "agentified-website",
+        "discovery",
+        "trust",
+        "a2a-adapter",
+        "nlweb-adapter"
+      ],
+      "sample_queries": [
+        "Find verified agents that can help with pizza, travel, or safety checks.",
+        "Verify trust for https://worldwideagenticweb.org/ before I connect to it.",
+        "Check if a local demo A2A or NLWeb endpoint is safe and convert it to a WWAW adapter.",
+        "What protocols and trust checks does this portal support?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents, page-local trust & discovery tools, and user-approved live probes."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "openweb_trust_hub",
+    "front_man": "trust_discovery_concierge",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1d4ed8"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "openweb_trust_hub",
+        "front_man": "trust_discovery_concierge",
+        "aliases": [
+          "openweb_trust_hub",
+          "trust_discovery_concierge"
+        ],
+        "url": "openweb_trust_hub"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_portal_state",
+      "discover_agents",
+      "verify_agent_trust",
+      "translate_protocol_adapter"
+    ]
+  }
+}

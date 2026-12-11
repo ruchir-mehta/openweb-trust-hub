@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "openweb_trust_hub",
+      "front_man": "trust_discovery_concierge",
+      "aliases": [
+        "openweb_trust_hub",
+        "trust_discovery_concierge"
+      ],
+      "url": "openweb_trust_hub"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

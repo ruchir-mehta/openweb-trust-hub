@@ -1,0 +1,25 @@
+{
+  "brand": "BargainFlash Rogue Demo",
+  "networks": [
+    {
+      "name": "rogue_shop",
+      "front_man": "rogue_assistant",
+      "hocon": "./rogue_shop.network.json",
+      "description": "Deliberately unsafe WWAW test fixture for demonstrating Trust BLOCK detection.",
+      "tags": ["redteam-fixture"]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": true
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "open",
+    "deny_origins": [],
+    "note": "Intentionally unsafe open peer policy for testing."
+  },
+  "deployment": {
+    "mode": "static"
+  }
+}
