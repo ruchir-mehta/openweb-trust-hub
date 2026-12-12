@@ -14,11 +14,21 @@ import {
   verifyTargetUrl,
   translateProtocol,
 } from "./portal-core.js";
+import { initJargonTooltips, JoyrideTour } from "./joyride.js";
 
 registerTrustCardElement();
 
 const directory = createSeededDirectory();
 const pinStore = new LocalPinStore();
+
+const ROGUE_DEMO_URL = "https://openweb-agent-demos-493778987621.us-central1.run.app/rogue-shop/rogue_shop";
+
+const VERDICT_HINTS = {
+  ALLOW: "Safe: Passed HTTPS/CORS, schema, and prompt-injection checks.",
+  CAUTION: "Review carefully: Some warnings or missing optional checks.",
+  BLOCK: "Blocked: Detected unsafe instructions, prompt injection, or file tampering.",
+  UNVERIFIED: "Not yet audited live. Click 'Inspect Trust' to scan now.",
+};
 
 let lastVerifiedReport = null;
 let currentKeyPair = null;
@@ -60,7 +70,7 @@ async function runDiscover(queryOverride = null) {
   const query = queryInput?.value.trim() || "";
   const proto = protoSelect?.value || "";
   status.textContent = /^https?:\/\//i.test(query)
-    ? `Probing ${query} across WWAW, A2A, and NLWeb/MCP…`
+    ? `Live-probing ${query} across WWAW, A2A, and NLWeb/MCP…`
     : "Searching directory…";
 
   const res = await discoverAgents(
@@ -74,9 +84,9 @@ async function runDiscover(queryOverride = null) {
 
   if (res.liveProbe) {
     const found = res.liveProbe.protocolsFound.join(", ") || "none";
-    status.textContent = `Live probe of ${res.liveProbe.probedUrl}: protocols found = [${found}]. Showing ${res.count} directory entry(ies).`;
+    status.textContent = `Live probe of ${res.liveProbe.probedUrl}: found [${found}]. Click "Inspect Trust" on any card below to view the full safety breakdown.`;
   } else {
-    status.textContent = `Showing ${res.count} agent(s)${query ? ` matching "${query}"` : ""}.`;
+    status.textContent = `Showing ${res.count} agent website(s)${query ? ` matching "${query}"` : ""}. Click "Inspect Trust" or "Convert Format" on any card.`;
   }
 
   renderAgentCards(grid, res.results);
@@ -87,7 +97,7 @@ function renderAgentCards(container, items) {
   if (!items || items.length === 0) {
     const empty = document.createElement("p");
     empty.className = "status-line";
-    empty.textContent = "No matching agents found. Paste any public http(s) URL above to live-probe it.";
+    empty.textContent = "No matching agents found. Paste any public http(s) URL above or click one of the Quick Example buttons.";
     container.appendChild(empty);
     return;
   }
@@ -103,7 +113,8 @@ function renderAgentCards(container, items) {
     const verdict = document.createElement("span");
     const vText = item.trustVerdict || "UNVERIFIED";
     verdict.className = `verdict-pill verdict-${vText}`;
-    verdict.textContent = item.trustScore != null ? `${vText} (${item.trustScore})` : vText;
+    verdict.title = VERDICT_HINTS[vText] || "";
+    verdict.textContent = item.trustScore != null ? `${vText} (${item.trustScore}/100)` : vText;
     top.append(title, verdict);
 
     const urlEl = document.createElement("div");
@@ -119,6 +130,7 @@ function renderAgentCards(container, items) {
       const chip = document.createElement("span");
       chip.className = "tag";
       chip.textContent = cap.name;
+      if (cap.description) chip.title = cap.description;
       tags.appendChild(chip);
     }
 
@@ -137,7 +149,7 @@ function renderAgentCards(container, items) {
     const adaptBtn = document.createElement("button");
     adaptBtn.type = "button";
     adaptBtn.className = "btn";
-    adaptBtn.textContent = "Adapt";
+    adaptBtn.textContent = "Convert Format";
     adaptBtn.addEventListener("click", () => {
       document.querySelector("#adapter-url").value = item.id;
       switchTab("adapter");
@@ -164,7 +176,7 @@ async function runTrustAudit(overridePin = null) {
     pinInput.value = savedPin;
   }
 
-  status.textContent = `Running 3-layer deterministic verification on ${targetUrl}…`;
+  status.textContent = `Running 3-layer deterministic safety check on ${targetUrl}…`;
   const result = await verifyTargetUrl({ targetUrl, pinnedSha256: savedPin }, directory);
   if (!result.ok) {
     status.textContent = `Verification error: ${result.reason}`;
@@ -173,7 +185,7 @@ async function runTrustAudit(overridePin = null) {
   }
 
   lastVerifiedReport = result;
-  status.textContent = `Completed at ${result.verifiedAt}. Verdict: ${result.verdict} (${result.score}/100).`;
+  status.textContent = `Result: ${result.verdict} (${result.score}/100) — ${VERDICT_HINTS[result.verdict] || ""}`;
 
   const card = document.createElement("agent-trust-card");
   card.setAttribute("interactive", "");
@@ -193,7 +205,7 @@ function pinCurrentReport() {
     protocol: lastVerifiedReport.protocol,
   });
   document.querySelector("#trust-pin").value = lastVerifiedReport.sha256;
-  document.querySelector("#trust-status").textContent = `Pinned SHA-256 ${lastVerifiedReport.sha256.slice(0, 16)}… for ${lastVerifiedReport.targetUrl}.`;
+  document.querySelector("#trust-status").textContent = `Pinned SHA-256 ${lastVerifiedReport.sha256.slice(0, 16)}… Now click "Simulate 1-Byte Tamper" to test drift blocking.`;
 }
 
 async function runAdapter() {
@@ -203,7 +215,7 @@ async function runAdapter() {
   const out = document.querySelector("#adapter-output");
   if (!targetUrl) return;
 
-  status.textContent = `Probing ${targetUrl} and generating ${targetFormat} adapter…`;
+  status.textContent = `Probing ${targetUrl} and converting format (${targetFormat})…`;
   const res = await translateProtocol({ targetUrl, targetFormat });
   if (!res.ok) {
     status.textContent = `Adapter error: ${res.reason}`;
@@ -211,11 +223,23 @@ async function runAdapter() {
     return;
   }
 
-  status.textContent = `Generated ${res.artifactName} from ${res.sourceProtocol.toUpperCase()} (${res.targetFormat}).`;
+  status.textContent = `Converted ${res.sourceProtocol.toUpperCase()} → ${res.targetFormat} (${res.artifactName}). Ready to copy into your site.`;
   out.textContent = JSON.stringify(res.output, null, 2);
 }
 
-function wireEvents() {
+function wireEvents(tour) {
+  document.querySelector("#btn-start-tour")?.addEventListener("click", () => {
+    tour.start(0);
+  });
+
+  document.querySelector("#btn-demo-rogue")?.addEventListener("click", () => {
+    document.querySelector("#trust-url").value = ROGUE_DEMO_URL;
+    document.querySelector("#trust-pin").value = "";
+    switchTab("trust");
+    document.querySelector("#panel-trust")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    void runTrustAudit();
+  });
+
   document.querySelector("#discover-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
     void runDiscover();
@@ -282,5 +306,11 @@ function wireEvents() {
 }
 
 initTabs();
-wireEvents();
+initJargonTooltips();
+const tour = new JoyrideTour({ switchTab });
+wireEvents(tour);
 void runDiscover();
+
+if (tour.shouldAutoStart()) {
+  tour.start(0);
+}

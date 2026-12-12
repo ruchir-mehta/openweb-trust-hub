@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OpenWeb Trust &amp; Discovery Hub — WWAW · A2A · NLWeb/MCP</title>
+  <title>OpenWeb Trust &amp; Discovery Hub — Find &amp; Verify Website AI Agents</title>
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./assistant.css" />
   <script type="module" src="./app.js"></script>
@@ -12,82 +12,123 @@
 <body>
   <header class="hero">
     <div class="container">
-      <div class="eyebrow">Open Agentic Web · MVP Profile 0.3 · Cross-Protocol Trust Layer</div>
-      <h1>OpenWeb Trust &amp; Discovery Hub</h1>
+      <div class="eyebrow">Open Agentic Web Challenge · Cross-Protocol Trust &amp; Discovery</div>
+      <h1>Find Website AI Agents &amp; Check If They’re Safe</h1>
       <p class="subtitle">
-        Find agents across <strong>WWAW</strong> (<code>agent-manifest.json</code>),
-        <strong>A2A</strong> (<code>agent-card.json</code>), and <strong>NLWeb / MCP</strong>,
-        audit safety deterministically in your browser with zero API keys, and connect safely with <strong>Mozilla Otari</strong>.
+        Think of this as a <strong>directory + safety scanner</strong> for AI assistants on websites.
+        Discover what other sites’ agents can do across
+        <abbr class="jargon" data-tip="World Wide Agentic Web: Cognizant's open standard where websites publish a public agent-manifest.json and run AI agents inside your browser." title="World Wide Agentic Web: open browser-native website agent standard">WWAW</abbr>,
+        <abbr class="jargon" data-tip="Agent2Agent Protocol: an open standard where remote servers publish a digital business card (/.well-known/agent-card.json) describing their agent skills." title="Agent2Agent Protocol: server-to-server agent standard">A2A</abbr>, and
+        <abbr class="jargon" data-tip="Natural Language Web + Model Context Protocol: lets websites answer questions via Schema.org data and a standard /mcp tool endpoint." title="Natural Language Web + Model Context Protocol">NLWeb / MCP</abbr>,
+        check them for hidden tricks <em>before</em> connecting, and bridge formats automatically.
       </p>
+      <div class="hero-actions">
+        <button type="button" id="btn-start-tour" class="hero-btn primary">Take 30-Second Guided Tour</button>
+        <button type="button" id="btn-demo-rogue" class="hero-btn danger">Try Live Demo: Catch an Unsafe Site</button>
+      </div>
       <div class="hero-pills">
-        <span class="pill">Zero-Key Deterministic Workbench</span>
-        <span class="pill">3-Layer Trust Verification</span>
-        <span class="pill">SHA-256 Pinning &amp; ECDSA P-256</span>
-        <span class="pill">Callable by Peer Sites (Action Bridge)</span>
+        <span class="pill">Works Instantly (No AI Key Needed for Tabs 1–4)</span>
+        <span class="pill">Hover underlined terms for plain-English definitions</span>
+        <span class="pill">Connect with <abbr class="jargon" data-tip="Mozilla Otari: an open-source AI gateway that lets you choose your own LLM model and set safe spending caps from your browser." title="Mozilla Otari: open-source AI gateway with spend caps">Otari</abbr> for AI Chat</span>
       </div>
     </div>
   </header>
 
   <main class="container main-grid">
+    <!-- 3-STEP OVERVIEW FOR NEW VISITORS & JUDGES -->
+    <section id="how-it-works" class="how-it-works" aria-label="How this tool works in 3 steps">
+      <div class="step-card">
+        <span class="step-num">Step 1</span>
+        <h3>Find an Agent</h3>
+        <p>Search our directory or paste any website URL to inspect its published agent capabilities—whether it uses WWAW, A2A, or NLWeb/MCP.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">Step 2</span>
+        <h3>Verify Safety Before Connecting</h3>
+        <p>Run a 3-layer scan (no AI key needed) to catch <abbr class="jargon" data-tip="Prompt injection: sneaky text inside another site's instructions that tries to hijack your AI assistant or steal secrets." title="Sneaky instructions trying to hijack your AI">prompt injection</abbr>, silent file edits (<abbr class="jargon" data-tip="1-Byte Drift: if a website secretly changes even a single character after you trusted it, its SHA-256 fingerprint changes and we block it." title="Detects even a 1-character change after approval">1-byte drift</abbr>), and unsafe permissions.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">Step 3</span>
+        <h3>Convert Formats or Chat</h3>
+        <p>Translate A2A or NLWeb sites into Open Agentic Web configs in one click, or chat with the built-in concierge using your own <abbr class="jargon" data-tip="Bring Your Own Key: you supply your own Otari, OpenAI, or OpenRouter key in the browser so websites never pay for your AI usage." title="Bring Your Own Key">BYOK</abbr> key.</p>
+      </div>
+    </section>
+
     <nav class="tabs" role="tablist" aria-label="Workbench modes">
-      <button class="tab active" data-tab="discover" role="tab" aria-selected="true">1. Discover &amp; Probe</button>
-      <button class="tab" data-tab="trust" role="tab" aria-selected="false">2. Trust Inspector &amp; Signing</button>
-      <button class="tab" data-tab="adapter" role="tab" aria-selected="false">3. Protocol Adapter Studio</button>
-      <button class="tab" data-tab="sdk" role="tab" aria-selected="false">4. Drop-in SDK</button>
+      <button class="tab active" data-tab="discover" role="tab" aria-selected="true">1. Find &amp; Test Agents</button>
+      <button class="tab" data-tab="trust" role="tab" aria-selected="false">2. Safety Check &amp; Tamper Lock</button>
+      <button class="tab" data-tab="adapter" role="tab" aria-selected="false">3. Format Converter</button>
+      <button class="tab" data-tab="sdk" role="tab" aria-selected="false">4. Add to Your Site (SDK)</button>
     </nav>
 
-    <!-- TAB 1: DISCOVER & PROBE -->
+    <!-- TAB 1: FIND & TEST AGENTS -->
     <section id="panel-discover" class="panel active" role="tabpanel">
       <div class="panel-head">
         <div>
-          <h2>Cross-Protocol Agent Discovery</h2>
-          <p>Search indexed endpoints or paste any live WWAW, A2A, or NLWeb/MCP URL to probe and score it.</p>
+          <h2>Find &amp; Test Website Agents</h2>
+          <p>
+            Search known agents by topic (like <em>weather</em> or <em>travel</em>), or paste any website link to live-check what protocol it speaks.
+            Click <strong>Inspect Trust</strong> on any result card to audit its safety.
+          </p>
         </div>
       </div>
 
       <form id="discover-form" class="toolbar">
-        <input id="discover-query" type="search" placeholder="Search capabilities (e.g. travel, pricing, audit) or paste https://..." />
+        <input id="discover-query" type="search" placeholder="Search topic (e.g. weather, travel, produce) or paste https://..." />
         <select id="discover-protocol" aria-label="Filter by protocol">
-          <option value="">All Protocols</option>
+          <option value="">All Agent Standards</option>
           <option value="wwaw">WWAW (agent-manifest.json)</option>
           <option value="a2a">A2A (agent-card.json)</option>
-          <option value="nlweb">NLWeb / MCP</option>
+          <option value="nlweb">NLWeb / MCP (/mcp + Schema.org)</option>
         </select>
-        <button type="submit" class="btn primary">Search / Probe</button>
+        <button type="submit" class="btn primary">Search / Probe URL</button>
       </form>
 
       <div class="quick-links" id="demo-quick-links">
-        <span class="quick-label">Quick probes:</span>
-        <button type="button" class="chip" data-probe-url="https://worldwideagenticweb.org/">WWAW Official</button>
-        <button type="button" class="chip" data-probe-url="https://pricing-beacon-hub.github.io/pricing_beacon">Pricing Beacon (WWAW+MCP)</button>
-        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/wwaw-weather/weather_wwaw">Demo WWAW</button>
-        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/a2a-travel/">Demo A2A Card</button>
-        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/nlweb-catalog/">Demo NLWeb/MCP</button>
-        <button type="button" class="chip warn" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/rogue-shop/rogue_shop">Demo Rogue Site</button>
+        <span class="quick-label">Try live examples:</span>
+        <button type="button" class="chip" data-probe-url="https://worldwideagenticweb.org/" title="Probes the official Open Agentic Web site">WWAW Official</button>
+        <button type="button" class="chip" data-probe-url="https://pricing-beacon-hub.github.io/pricing_beacon" title="Probes a live community site with WWAW + MCP">Pricing Beacon</button>
+        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/wwaw-weather/weather_wwaw" title="Clean WWAW demo site">Demo: Safe WWAW</button>
+        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/a2a-travel/" title="A2A AgentCard travel demo">Demo: A2A Card</button>
+        <button type="button" class="chip" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/nlweb-catalog/" title="NLWeb Schema.org + /mcp produce catalog">Demo: NLWeb / MCP</button>
+        <button type="button" class="chip warn" data-probe-url="https://openweb-agent-demos-493778987621.us-central1.run.app/rogue-shop/rogue_shop" title="Intentionally malicious test site that tries to steal credit cards and API keys">Demo: Rogue Site (Unsafe)</button>
       </div>
 
       <div id="discover-status" class="status-line"></div>
       <div id="discover-results" class="card-grid"></div>
     </section>
 
-    <!-- TAB 2: TRUST INSPECTOR & SIGNING -->
+    <!-- TAB 2: SAFETY CHECK & TAMPER LOCK -->
     <section id="panel-trust" class="panel" role="tabpanel" hidden>
       <div class="panel-head">
         <div>
-          <h2>3-Layer Deterministic Trust Inspector</h2>
-          <p>Verify transport/CORS, scan instructions for prompt injection &amp; BiDi stego, pin SHA-256 digests, and sign/verify ECDSA P-256 attestations.</p>
+          <h2>Safety Check &amp; Tamper Lock</h2>
+          <p>
+            Runs 3 automatic checks without calling any LLM:
+            <strong>(1)</strong> <abbr class="jargon" data-tip="Checks that the site uses encrypted HTTPS, allows browser access via CORS headers, and has a valid agent file structure." title="HTTPS, CORS, and valid schema check">Transport &amp; Format</abbr>,
+            <strong>(2)</strong> <abbr class="jargon" data-tip="Scans instructions for hidden prompt-injection phrases, secret-stealing attempts, and invisible Unicode characters." title="Prompt-injection and hidden character scan">Prompt-Injection Scan</abbr> +
+            <abbr class="jargon" data-tip="SHA-256: a unique 64-character digital fingerprint of the site's files. If even 1 byte changes later, the fingerprint breaks." title="Unique 64-character digital fingerprint">SHA-256</abbr> lock, and
+            <strong>(3)</strong> optional <abbr class="jargon" data-tip="ECDSA P-256: a standard browser cryptographic signature (ES256) proving the site publisher signed their own agent files." title="Standard Web Crypto digital signature">ECDSA P-256</abbr> publisher signature.
+          </p>
         </div>
       </div>
 
+      <div class="step-guide">
+        <strong>How to test this (for judges):</strong>
+        1. Paste any URL (or click <em>Inspect Trust</em> on a card in Tab 1) → click <strong>Verify Safety</strong>.
+        2. Click <strong>Pin Digital Fingerprint</strong> to save its SHA-256 hash.
+        3. Click <strong>Simulate 1-Byte Tamper</strong> to watch it flip to <code>BLOCK</code> when a file changes unexpectedly.
+      </div>
+
       <form id="trust-form" class="toolbar">
-        <input id="trust-url" type="url" placeholder="https://example.com/agent_network" required />
-        <input id="trust-pin" type="text" placeholder="Optional expected SHA-256 (auto-filled if pinned)" />
-        <button type="submit" class="btn primary">Verify Trust</button>
+        <input id="trust-url" type="url" placeholder="https://openweb-agent-demos-493778987621.us-central1.run.app/rogue-shop/rogue_shop" required />
+        <input id="trust-pin" type="text" placeholder="Optional saved SHA-256 fingerprint (auto-filled when pinned)" />
+        <button type="submit" class="btn primary">Verify Safety</button>
       </form>
 
       <div class="trust-actions-bar">
-        <button type="button" id="btn-pin-current" class="btn" disabled>Pin Current SHA-256</button>
-        <button type="button" id="btn-simulate-drift" class="btn" disabled>Simulate 1-Byte Drift Check</button>
+        <button type="button" id="btn-pin-current" class="btn" disabled>Pin Digital Fingerprint (SHA-256)</button>
+        <button type="button" id="btn-simulate-drift" class="btn" disabled>Simulate 1-Byte Tamper</button>
         <button type="button" id="btn-clear-pin" class="btn">Clear Saved Pin</button>
       </div>
 
@@ -95,53 +136,61 @@
       <div id="trust-card-mount"></div>
 
       <details class="sub-box">
-        <summary>Layer 3: Publisher ECDSA P-256 Attestation Studio (Web Crypto)</summary>
-        <p>Generate an ES256 keypair in your browser and sign the currently verified agent's SHA-256 fingerprint into a portable <code>/.well-known/agent-trust.json</code> file.</p>
+        <summary>For Site Owners: Sign Your Agent Files (<abbr class="jargon" data-tip="Creates a cryptographic proof file (/.well-known/agent-trust.json) using your browser's built-in Web Crypto API—no server required." title="Browser-native cryptographic signature">ECDSA P-256 Attestation</abbr>)</summary>
+        <p>Generate a keypair directly in your browser and sign the verified site's fingerprint to publish at <code>/.well-known/agent-trust.json</code>.</p>
         <div class="trust-actions-bar">
-          <button type="button" id="btn-gen-keys" class="btn">Generate P-256 Keypair</button>
-          <button type="button" id="btn-sign-attestation" class="btn primary" disabled>Sign Current Agent Attestation</button>
+          <button type="button" id="btn-gen-keys" class="btn">1. Generate Signing Keypair</button>
+          <button type="button" id="btn-sign-attestation" class="btn primary" disabled>2. Sign Verified Site</button>
         </div>
-        <pre id="attestation-output" class="code-box">// Verify an agent above, generate keys, then click Sign to produce /.well-known/agent-trust.json</pre>
+        <pre id="attestation-output" class="code-box">// Step 1: Verify an agent above. Step 2: Generate a keypair. Step 3: Click Sign.</pre>
       </details>
     </section>
 
-    <!-- TAB 3: PROTOCOL ADAPTER STUDIO -->
+    <!-- TAB 3: FORMAT CONVERTER -->
     <section id="panel-adapter" class="panel" role="tabpanel" hidden>
       <div class="panel-head">
         <div>
-          <h2>Cross-Protocol Adapter Studio</h2>
-          <p>Convert an A2A AgentCard or NLWeb/MCP endpoint into a WWAW <code>.network.json</code> + <code>agent-manifest.json</code> snippet, or export a WWAW site as an A2A AgentCard.</p>
+          <h2>Format Converter (Make Different Standards Work Together)</h2>
+          <p>
+            Not every website uses the same AI agent standard. Paste an
+            <abbr class="jargon" data-tip="A2A sites publish /.well-known/agent-card.json for remote task calls." title="A2A AgentCard standard">A2A</abbr> or
+            <abbr class="jargon" data-tip="NLWeb sites publish Schema.org markup plus an /mcp tool endpoint." title="NLWeb + MCP standard">NLWeb / MCP</abbr> link to automatically generate ready-to-use
+            <abbr class="jargon" data-tip="Open Agentic Web (WWAW) sites use a .network.json and agent-manifest.json bundle." title="Open Agentic Web config format">WWAW</abbr> files—or export a WWAW site as an A2A AgentCard.
+          </p>
         </div>
       </div>
 
       <form id="adapter-form" class="toolbar">
         <input id="adapter-url" type="url" placeholder="https://openweb-agent-demos-493778987621.us-central1.run.app/a2a-travel/" required />
         <select id="adapter-format" aria-label="Target conversion format">
-          <option value="auto">Auto-detect conversion</option>
-          <option value="a2a_to_wwaw">A2A AgentCard → WWAW Network</option>
-          <option value="nlweb_to_wwaw">NLWeb / MCP → WWAW Network</option>
+          <option value="auto">Auto-detect best conversion</option>
+          <option value="a2a_to_wwaw">A2A AgentCard → WWAW Network Config</option>
+          <option value="nlweb_to_wwaw">NLWeb / MCP → WWAW Network Config</option>
           <option value="wwaw_to_a2a">WWAW Site → A2A AgentCard</option>
         </select>
-        <button type="submit" class="btn primary">Generate Adapter</button>
+        <button type="submit" class="btn primary">Convert Format</button>
       </form>
 
       <div id="adapter-status" class="status-line"></div>
-      <pre id="adapter-output" class="code-box">// Generated adapter JSON will appear here</pre>
+      <pre id="adapter-output" class="code-box">// Paste an A2A, NLWeb, or WWAW URL above and click Convert Format</pre>
     </section>
 
-    <!-- TAB 4: DROP-IN SDK -->
+    <!-- TAB 4: ADD TO YOUR SITE (SDK) -->
     <section id="panel-sdk" class="panel" role="tabpanel" hidden>
       <div class="panel-head">
         <div>
-          <h2>Drop-in Community Integration</h2>
-          <p>Add pre-consent Trust Verification and dynamic link discovery to any WWAW site in 4 lines without modifying <code>runtime/</code>.</p>
+          <h2>Add Safety Checks to Your Own Agentic Website (4 Lines)</h2>
+          <p>
+            Any developer building an Open Agentic Website can drop in our zero-dependency <code>@openweb/trust-discovery</code> module.
+            It hooks into <abbr class="jargon" data-tip="onConsent is the built-in WWAW runtime callback that fires right before your browser contacts a third-party website." title="Built-in WWAW pre-contact callback"><code>engine.onConsent</code></abbr> without modifying the official <code>runtime/</code> folder.
+          </p>
         </div>
       </div>
       <pre class="code-box">import { wrapConsent, wrapLinkResolver, registerTrustCardElement } from "./lib/openweb-trust/index.js";
 
 registerTrustCardElement();
 
-// 1. Automatically audit peers &amp; block critical risks before the consent card:
+// 1. Automatically audit partner sites &amp; block unsafe ones before asking the visitor:
 wrapConsent(booted.engine, {
   blockOnCritical: true,
   autoPinOnAllow: true,
@@ -152,7 +201,7 @@ wrapConsent(booted.engine, {
   },
 });
 
-// 2. Dynamically resolve unbound symbolic peer links from your directory:
+// 2. Dynamically resolve symbolic peer links from a live directory:
 wrapLinkResolver(booted.engine, directory);</pre>
     </section>
 
@@ -160,16 +209,20 @@ wrapLinkResolver(booted.engine, directory);</pre>
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <div class="assistant-head">
         <div>
-          <h2 id="assistant-heading">Ask OpenWeb Trust &amp; Discovery Concierge</h2>
-          <p>Runs in your browser using the WWAW reference runtime, Mozilla Otari (<code>alibaba/qwen3.8-flash</code>), or your own LLM key.</p>
+          <h2 id="assistant-heading">Chat with the Discovery &amp; Safety Concierge (Optional AI Mode)</h2>
+          <p>
+            Everything in Tabs 1–4 above works without an AI key. To use natural-language chat, expand
+            <strong>⚙ AI model settings</strong> below and click <strong>Connect with Otari</strong> (or paste your own key).
+            Other agentic websites can also call these tools automatically via our read-only
+            <abbr class="jargon" data-tip="Action Bridge: a hidden, sandboxed WWAW iframe endpoint allowing other websites to safely query this site's discovery and trust checks." title="Cross-site WWAW read-only bridge">Action Bridge</abbr>.
+          </p>
         </div>
       </div>
       <p class="assistant-note">
-        Your chat messages and tool results go only to the LLM provider you choose in <strong>AI model settings</strong>.
-        Public discovery and verification actions are also shared read-only via this site's WWAW Action Bridge.
+        <strong>Privacy:</strong> Your API key stays inside your browser and is only sent to the AI provider you pick. It is never shared with third-party websites.
       </p>
       <div id="consent-trust-preview" aria-live="polite"></div>
-      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the zero-key workbench above still works.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, Tabs 1–4 above still work directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div class="assistant-panels">
