@@ -184,6 +184,9 @@
             Any developer building an Open Agentic Website can drop in our zero-dependency <code>@openweb/trust-discovery</code> module.
             It hooks into <abbr class="jargon" data-tip="onConsent is the built-in WWAW runtime callback that fires right before your browser contacts a third-party website." title="Built-in WWAW pre-contact callback"><code>engine.onConsent</code></abbr> without modifying the official <code>runtime/</code> folder.
           </p>
+          <div class="trust-actions-bar">
+            <a class="btn primary" href="./sdk-demo.html" style="text-decoration:none;">Open Live SDK Demo (Test Safe vs. Rogue Hook Live)</a>
+          </div>
         </div>
       </div>
       <pre class="code-box">import { wrapConsent, wrapLinkResolver, registerTrustCardElement } from "./lib/openweb-trust/index.js";

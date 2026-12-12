@@ -218,11 +218,13 @@ export async function discoverAgents(args, directory, fetchImpl = globalThis.fet
   const limit = Math.min(Math.max(Number(args?.limit) || 10, 1), 25);
 
   let liveProbe = null;
+  const liveIds = new Set();
   if (/^https?:\/\//i.test(query)) {
     const probe = await probeAgentEndpoint(query, { fetchImpl });
     for (const rec of probe.records) {
       const report = await verifyAgentTrust(probe, { fetchImpl });
       directory.upsert(rec, report);
+      liveIds.add(rec.id);
     }
     liveProbe = {
       probedUrl: query,
@@ -233,6 +235,9 @@ export async function discoverAgents(args, directory, fetchImpl = globalThis.fet
   }
 
   const matches = directory.search({ query: liveProbe ? "" : query, protocols, excludeBlocked, limit });
+  if (liveIds.size > 0) {
+    matches.sort((a, b) => Number(liveIds.has(b.id)) - Number(liveIds.has(a.id)));
+  }
   return {
     ok: true,
     query,
@@ -245,6 +250,7 @@ export async function discoverAgents(args, directory, fetchImpl = globalThis.fet
       protocol: r.protocol,
       description: r.description,
       origin: r.origin,
+      liveProbed: liveIds.has(r.id),
       capabilities: (r.capabilities || []).map((c) => ({ name: c.name, description: c.description, kind: c.kind })),
       trustVerdict: r.trust?.verdict || "UNVERIFIED",
       trustScore: r.trust?.score ?? null,

@@ -104,12 +104,12 @@ function renderAgentCards(container, items) {
 
   for (const item of items) {
     const card = document.createElement("article");
-    card.className = "agent-card";
+    card.className = item.liveProbed ? "agent-card live-probed" : "agent-card";
 
     const top = document.createElement("div");
     top.className = "agent-card-top";
     const title = document.createElement("h3");
-    title.textContent = item.brand || item.name;
+    title.textContent = item.liveProbed ? `★ ${item.brand || item.name}` : (item.brand || item.name);
     const verdict = document.createElement("span");
     const vText = item.trustVerdict || "UNVERIFIED";
     verdict.className = `verdict-pill verdict-${vText}`;

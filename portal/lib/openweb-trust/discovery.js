@@ -332,12 +332,16 @@ export async function probeMcpEndpoint(mcpUrl, options = {}) {
       signal: controller.signal,
     });
     const acao = response.headers?.get?.("access-control-allow-origin") ?? null;
+    const isBrowserCrossOrigin =
+      typeof globalThis.window !== "undefined" &&
+      new URL(response.url || mcpUrl).origin !== globalThis.window.location?.origin;
+    const corsExposed = acao === "*" || Boolean(acao) || response.type === "cors" || isBrowserCrossOrigin;
     const text = await response.text();
     if (!response.ok) {
       return {
         ok: false,
         status: response.status,
-        corsExposed: acao === "*" || Boolean(acao),
+        corsExposed,
         tools: [],
         serverInfo: null,
         error: `HTTP ${response.status}`,
@@ -350,7 +354,7 @@ export async function probeMcpEndpoint(mcpUrl, options = {}) {
       return {
         ok: false,
         status: response.status,
-        corsExposed: acao === "*" || Boolean(acao),
+        corsExposed,
         tools: [],
         serverInfo: null,
         error: parsed?.error?.message || "Response did not include result.tools array",
@@ -360,7 +364,7 @@ export async function probeMcpEndpoint(mcpUrl, options = {}) {
     return {
       ok: true,
       status: response.status,
-      corsExposed: acao === "*" || Boolean(acao),
+      corsExposed,
       tools,
       serverInfo: parsed?.result?.serverInfo || null,
     };

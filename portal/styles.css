@@ -326,6 +326,11 @@ abbr.jargon:focus {
   gap: 8px;
 }
 
+.agent-card.live-probed {
+  border: 2px solid #2563eb;
+  background: #f0f7ff;
+}
+
 .agent-card-top {
   display: flex;
   justify-content: space-between;

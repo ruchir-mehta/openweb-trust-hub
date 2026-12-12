@@ -151,7 +151,7 @@ const STATUS_SYMBOL = {
  */
 export class AgentTrustCard extends (typeof globalThis.HTMLElement === "function" ? globalThis.HTMLElement : class {}) {
   static get observedAttributes() {
-    return ["report-json", "interactive"];
+    return ["report-json", "interactive", "consent-mode"];
   }
 
   constructor() {
@@ -269,7 +269,7 @@ export class AgentTrustCard extends (typeof globalThis.HTMLElement === "function
       card.appendChild(fBox);
     }
 
-    if (this.hasAttribute("interactive")) {
+    if (this.hasAttribute("interactive") || this.hasAttribute("consent-mode")) {
       const actions = document.createElement("div");
       actions.className = "actions";
 
@@ -278,21 +278,24 @@ export class AgentTrustCard extends (typeof globalThis.HTMLElement === "function
       pinBtn.addEventListener("click", () => {
         this.dispatchEvent(new CustomEvent("trust-pin", { detail: r, bubbles: true, composed: true }));
       });
+      actions.appendChild(pinBtn);
 
-      const allowBtn = document.createElement("button");
-      allowBtn.className = "primary";
-      allowBtn.textContent = r.verdict === "BLOCK" ? "Proceed Anyway" : "Trust & Allow";
-      allowBtn.addEventListener("click", () => {
-        this.dispatchEvent(new CustomEvent("trust-allow", { detail: r, bubbles: true, composed: true }));
-      });
+      if (this.hasAttribute("consent-mode")) {
+        const allowBtn = document.createElement("button");
+        allowBtn.className = "primary";
+        allowBtn.textContent = r.verdict === "BLOCK" ? "Proceed Anyway" : "Trust & Allow";
+        allowBtn.addEventListener("click", () => {
+          this.dispatchEvent(new CustomEvent("trust-allow", { detail: r, bubbles: true, composed: true }));
+        });
 
-      const declineBtn = document.createElement("button");
-      declineBtn.textContent = "Decline";
-      declineBtn.addEventListener("click", () => {
-        this.dispatchEvent(new CustomEvent("trust-decline", { detail: r, bubbles: true, composed: true }));
-      });
+        const declineBtn = document.createElement("button");
+        declineBtn.textContent = "Decline";
+        declineBtn.addEventListener("click", () => {
+          this.dispatchEvent(new CustomEvent("trust-decline", { detail: r, bubbles: true, composed: true }));
+        });
+        actions.append(allowBtn, declineBtn);
+      }
 
-      actions.append(pinBtn, allowBtn, declineBtn);
       card.appendChild(actions);
     }
 

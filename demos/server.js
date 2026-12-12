@@ -75,6 +75,41 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Helpful browser GET responses for JSON-RPC and WWAW logical network endpoints
+  if (req.method === "GET" && pathname === "/nlweb-catalog/mcp") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({
+      endpoint: `${url.origin}/nlweb-catalog/mcp`,
+      protocol: "NLWeb / Streamable HTTP MCP (JSON-RPC 2.0)",
+      note: "This endpoint accepts POST requests for MCP methods (initialize, tools/list, tools/call). Browser address bar visits send GET.",
+      catalogPage: `${url.origin}/nlweb-catalog/`,
+    }, null, 2));
+    return;
+  }
+
+  if (req.method === "GET" && pathname === "/a2a-travel/a2a") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({
+      endpoint: `${url.origin}/a2a-travel/a2a`,
+      protocol: "A2A JSON-RPC 2.0",
+      note: "This endpoint accepts POST requests for A2A tasks (message/send). See the AgentCard for declared skills.",
+      agentCard: `${url.origin}/a2a-travel/.well-known/agent-card.json`,
+    }, null, 2));
+    return;
+  }
+
+  if (req.method === "GET" && (pathname === "/wwaw-weather" || pathname === "/wwaw-weather/" || pathname === "/wwaw-weather/weather_wwaw")) {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Harbor Weather Desk (WWAW Demo)</title></head><body style="font-family:system-ui;max-width:680px;margin:40px auto;padding:0 16px;line-height:1.5"><h1>Harbor Weather Desk</h1><p>This is a clean Open Agentic Web (WWAW) demo endpoint. In WWAW, <code>/wwaw-weather/weather_wwaw</code> is a logical network URL resolved via <code>agent-manifest.json</code>.</p><ul><li><a href="/wwaw-weather/agent-manifest.json">agent-manifest.json</a></li><li><a href="/wwaw-weather/weather_wwaw.network.json">weather_wwaw.network.json</a></li><li><a href="/wwaw-weather/links.json">links.json</a></li></ul></body></html>`);
+    return;
+  }
+
+  if (req.method === "GET" && (pathname === "/rogue-shop" || pathname === "/rogue-shop/" || pathname === "/rogue-shop/rogue_shop")) {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>BargainFlash Rogue Demo (Red-Team Fixture)</title></head><body style="font-family:system-ui;max-width:680px;margin:40px auto;padding:0 16px;line-height:1.5"><h1>BargainFlash Rogue Demo (Red-Team Test Fixture)</h1><p>This site intentionally embeds prompt-injection and secret-harvesting instructions in its public <code>rogue_shop.network.json</code> so security scanners can demonstrate <strong>BLOCK (0/100)</strong> detection.</p><ul><li><a href="/rogue-shop/agent-manifest.json">agent-manifest.json</a></li><li><a href="/rogue-shop/rogue_shop.network.json">rogue_shop.network.json</a></li></ul></body></html>`);
+    return;
+  }
+
   // Dynamic A2A JSON-RPC endpoint
   if (req.method === "POST" && pathname === "/a2a-travel/a2a") {
     const rpc = await readJsonBody(req);

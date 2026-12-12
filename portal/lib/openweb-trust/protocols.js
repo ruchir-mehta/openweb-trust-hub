@@ -157,13 +157,19 @@ export async function fetchPublicJson(url, options = {}) {
     });
     const rawText = await response.text();
     const acao = response.headers?.get?.("access-control-allow-origin") ?? null;
+    // In browsers, Access-Control-Allow-Origin is hidden from JS unless explicitly exposed,
+    // so a successful cross-origin mode:"cors" fetch itself proves CORS is permitted.
+    const isBrowserCrossOrigin =
+      typeof globalThis.window !== "undefined" &&
+      new URL(response.url || url).origin !== globalThis.window.location?.origin;
+    const corsExposed = acao === "*" || Boolean(acao) || (response.type === "cors") || isBrowserCrossOrigin;
     if (!response.ok) {
       return {
         ok: false,
         status: response.status,
         url: response.url || url,
         redirected: Boolean(response.redirected),
-        corsExposed: acao === "*" || Boolean(acao),
+        corsExposed,
         data: null,
         rawText,
         error: `HTTP ${response.status}`,
@@ -176,7 +182,7 @@ export async function fetchPublicJson(url, options = {}) {
         status: response.status,
         url: response.url || url,
         redirected: Boolean(response.redirected),
-        corsExposed: acao === "*" || Boolean(acao),
+        corsExposed,
         data,
         rawText,
       };
@@ -186,7 +192,7 @@ export async function fetchPublicJson(url, options = {}) {
         status: response.status,
         url: response.url || url,
         redirected: Boolean(response.redirected),
-        corsExposed: acao === "*" || Boolean(acao),
+        corsExposed,
         data: null,
         rawText,
         error: `Invalid JSON: ${parseErr.message}`,

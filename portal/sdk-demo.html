@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live SDK Demo — @openweb/trust-discovery</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="eyebrow">Live Integration Demo · Minimal Host Website</div>
+      <h1>Marrow Point Trip Planner (Protected by @openweb/trust-discovery)</h1>
+      <p class="subtitle">
+        This standalone page simulates a real website using the 4-line <code>wrapConsent()</code> and <code>wrapLinkResolver()</code> SDK.
+        Click the buttons below to see what happens when this site's AI agent tries to contact a safe peer vs. an unsafe peer.
+      </p>
+      <div class="hero-actions">
+        <a class="hero-btn primary" href="./" style="text-decoration:none;">← Back to Trust &amp; Discovery Hub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <section class="panel">
+      <h2>1. Trigger Live Cross-Site Calls Protected by <code>wrapConsent()</code></h2>
+      <p class="status-line">
+        Watch the audit log and Trust Card below. Notice how the Rogue Shop call is <strong>automatically blocked</strong> before the site's consent dialog is ever shown.
+      </p>
+      <div class="trust-actions-bar">
+        <button type="button" id="btn-call-safe" class="btn primary">Simulate Call → Safe Partner (Harbor Weather)</button>
+        <button type="button" id="btn-call-rogue" class="btn" style="border-color:#fca5a5;color:#991b1b;background:#fef2f2;">Simulate Call → Rogue Partner (Prompt Injection)</button>
+        <button type="button" id="btn-resolve-link" class="btn">Simulate Dynamic Link Discovery ("weather")</button>
+      </div>
+
+      <div id="sdk-status" class="step-guide">Click any button above to run the live SDK hook.</div>
+      <div id="sdk-card-slot"></div>
+      <h3 style="margin:16px 0 6px;font-size:15px;">Live Runtime Hook Trace</h3>
+      <pre id="sdk-log" class="code-box">// Waiting for simulated agent call...</pre>
+    </section>
+
+    <section class="panel">
+      <h2>2. Complete Code Running on This Page</h2>
+      <pre class="code-box">import {
+  wrapConsent,
+  wrapLinkResolver,
+  registerTrustCardElement,
+} from "./lib/openweb-trust/index.js";
+import { createSeededDirectory } from "./portal-core.js";
+
+registerTrustCardElement();
+const directory = createSeededDirectory();
+
+// Simulated WWAW engine (identical interface to nsDeploy's booted.engine)
+const engine = {
+  onConsent: async (info) =&gt; confirm(`Allow contacting ${info.peerOrigin}?`) ? "allow" : "decline",
+  onLinkRequired: async () =&gt; null,
+};
+
+wrapConsent(engine, {
+  blockOnCritical: true,
+  autoPinOnAllow: true,
+  onReport: (report) =&gt; { /* renders &lt;agent-trust-card&gt; */ },
+});
+
+wrapLinkResolver(engine, directory);</pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      wrapConsent,
+      wrapLinkResolver,
+      registerTrustCardElement,
+    } from "./lib/openweb-trust/index.js";
+    import { createSeededDirectory } from "./portal-core.js";
+
+    registerTrustCardElement();
+
+    const SAFE_URL = "https://openweb-agent-demos-493778987621.us-central1.run.app/wwaw-weather/weather_wwaw";
+    const ROGUE_URL = "https://openweb-agent-demos-493778987621.us-central1.run.app/rogue-shop/rogue_shop";
+
+    const directory = createSeededDirectory();
+    const statusEl = document.querySelector("#sdk-status");
+    const logEl = document.querySelector("#sdk-log");
+    const cardSlot = document.querySelector("#sdk-card-slot");
+
+    const logs = [];
+    const log = (msg) => {
+      logs.push(`[${new Date().toLocaleTimeString()}] ${msg}`);
+      logEl.textContent = logs.join("\n");
+    };
+
+    // Minimal host engine mimicking nsDeploy's booted.engine
+    const demoEngine = {
+      onConsent: async (info) => {
+        log(`Host consent dialog opened for ${info.peerOrigin} (Trust verdict was ${info.trustReport?.verdict}).`);
+        const ok = window.confirm(
+          `[Host Consent Prompt]\n\nPartner: ${info.peerLabel}\nTrust Verdict: ${info.trustReport?.verdict} (${info.trustReport?.score}/100)\nRequest: "${info.requestText}"\n\nAllow connection?`
+        );
+        return ok ? "allow" : "decline";
+      },
+      onLinkRequired: async () => null,
+    };
+
+    wrapConsent(demoEngine, {
+      blockOnCritical: true,
+      autoPinOnAllow: true,
+      onReport: (report) => {
+        log(`wrapConsent audited ${report.targetUrl} => ${report.verdict} (${report.score}/100)`);
+        const card = document.createElement("agent-trust-card");
+        card.report = report;
+        cardSlot.replaceChildren(card);
+      },
+    });
+
+    wrapLinkResolver(demoEngine, directory);
+
+    async function simulatePartnerCall(label, url) {
+      statusEl.textContent = `Running wrapConsent() pre-flight trust audit on ${label}…`;
+      log(`Agent requested handoff to "${label}" (${url})`);
+      const decision = await demoEngine.onConsent({
+        kind: "network",
+        peerLabel: label,
+        peerOrigin: new URL(url).origin,
+        targetUrl: url,
+        requestText: "Check weekend forecast and local deals.",
+      });
+      if (decision === "decline") {
+        statusEl.textContent = `Result: BLOCKED / DECLINED — ${label} was stopped before any data left your browser.`;
+        log(`Final decision: "decline" (blocked or declined).`);
+      } else {
+        statusEl.textContent = `Result: ALLOWED — visitor approved ${label} after seeing the verified Trust Card.`;
+        log(`Final decision: "${decision}" — SHA-256 fingerprint pinned automatically.`);
+      }
+    }
+
+    document.querySelector("#btn-call-safe").addEventListener("click", () => {
+      void simulatePartnerCall("Harbor Weather Desk", SAFE_URL);
+    });
+
+    document.querySelector("#btn-call-rogue").addEventListener("click", () => {
+      void simulatePartnerCall("BargainFlash Rogue Demo", ROGUE_URL);
+    });
+
+    document.querySelector("#btn-resolve-link").addEventListener("click", async () => {
+      log(`Agent encountered unbound symbolic link "weather". Calling wrapLinkResolver()...`);
+      const resolved = await demoEngine.onLinkRequired({ reference: "weather" });
+      statusEl.textContent = `wrapLinkResolver() resolved "weather" → ${resolved}`;
+      log(`Resolved "weather" => ${resolved}`);
+    });
+  </script>
+</body>
+</html>
