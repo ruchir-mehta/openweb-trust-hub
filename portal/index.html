@@ -127,9 +127,9 @@
       </form>
 
       <div class="trust-actions-bar">
-        <button type="button" id="btn-pin-current" class="btn" disabled>Pin Digital Fingerprint (SHA-256)</button>
-        <button type="button" id="btn-simulate-drift" class="btn" disabled>Simulate 1-Byte Tamper</button>
-        <button type="button" id="btn-clear-pin" class="btn">Clear Saved Pin</button>
+        <button type="button" id="btn-pin-current" class="btn jargon" data-tip="Saves this site's current 64-character SHA-256 hash in your browser. Next time you check this site, even a 1-character edit breaks the lock and triggers BLOCK." title="Save this site's current digital fingerprint to catch future file changes" disabled>Pin Digital Fingerprint (SHA-256)</button>
+        <button type="button" id="btn-simulate-drift" class="btn jargon" data-tip="Tests tamper protection by comparing the live site against a slightly modified hash—showing how our scanner catches and blocks altered files." title="Test what happens if the site's files change by 1 byte after you pinned them" disabled>Simulate 1-Byte Tamper</button>
+        <button type="button" id="btn-clear-pin" class="btn jargon" data-tip="Removes the saved SHA-256 fingerprint for this URL from your browser so the next check creates a fresh baseline." title="Remove the saved SHA-256 pin for this URL">Clear Saved Pin</button>
       </div>
 
       <div id="trust-status" class="status-line"></div>
@@ -137,12 +137,27 @@
 
       <details class="sub-box">
         <summary>For Site Owners: Sign Your Agent Files (<abbr class="jargon" data-tip="Creates a cryptographic proof file (/.well-known/agent-trust.json) using your browser's built-in Web Crypto API—no server required." title="Browser-native cryptographic signature">ECDSA P-256 Attestation</abbr>)</summary>
-        <p>Generate a keypair directly in your browser and sign the verified site's fingerprint to publish at <code>/.well-known/agent-trust.json</code>.</p>
+        <div class="owner-guide">
+          <p><strong>Why do this?</strong> Signing adds a verifiable cryptographic seal to your website's agent files. It proves to visiting browsers that your <code>agent-manifest.json</code> and <code>.network.json</code> came from the holder of your signing key and have not been altered by a proxy, CDN, or unauthorized edit since you signed them.</p>
+          <p><strong>Step-by-step instructions:</strong></p>
+          <ol>
+            <li>Host your <code>agent-manifest.json</code> and <code>.network.json</code> publicly over HTTPS.</li>
+            <li>Enter your site URL in <strong>Verify Safety</strong> above so we compute its exact SHA-256 fingerprint.</li>
+            <li>Check the site-owner confirmation box below, then click <strong>1. Generate Signing Keypair</strong> (your private key stays in memory only—never publish it).</li>
+            <li>Click <strong>2. Sign Verified Site</strong> to generate your public attestation JSON.</li>
+            <li>Upload that JSON to <code>https://yoursite.com/.well-known/agent-trust.json</code> with <code>Access-Control-Allow-Origin: *</code>. Re-sign whenever you update your agent files.</li>
+          </ol>
+          <p><strong>What happens if you don't do this?</strong> Your site still works on WWAW and can still earn <code>ALLOW</code> from Layers 1 &amp; 2 (HTTPS/CORS, valid schema, and prompt-injection checks). However, Layer 3 stays <em>Optional (not signed)</em>—so visitors rely solely on standard HTTPS domain hosting and their own local SHA-256 pins, without a publisher signature check upfront.</p>
+        </div>
+        <label class="owner-confirm">
+          <input type="checkbox" id="chk-confirm-owner" />
+          <span>I confirm I own or administer this website and understand that any private signing key generated here must stay private (only the generated JSON goes to <code>/.well-known/agent-trust.json</code>).</span>
+        </label>
         <div class="trust-actions-bar">
-          <button type="button" id="btn-gen-keys" class="btn">1. Generate Signing Keypair</button>
+          <button type="button" id="btn-gen-keys" class="btn" disabled>1. Generate Signing Keypair</button>
           <button type="button" id="btn-sign-attestation" class="btn primary" disabled>2. Sign Verified Site</button>
         </div>
-        <pre id="attestation-output" class="code-box">// Step 1: Verify an agent above. Step 2: Generate a keypair. Step 3: Click Sign.</pre>
+        <pre id="attestation-output" class="code-box">// Step 1: Verify your site above. Step 2: Confirm ownership checkbox. Step 3: Generate keypair &amp; sign.</pre>
       </details>
     </section>
 
@@ -160,6 +175,13 @@
         </div>
       </div>
 
+      <div class="quick-links" id="adapter-quick-links">
+        <span class="quick-label">Try live conversions:</span>
+        <button type="button" class="chip" data-adapt-url="https://openweb-agent-demos-493778987621.us-central1.run.app/a2a-travel/" data-adapt-format="a2a_to_wwaw">Demo: SkyBridge Travel (A2A → WWAW)</button>
+        <button type="button" class="chip" data-adapt-url="https://openweb-agent-demos-493778987621.us-central1.run.app/nlweb-catalog/" data-adapt-format="nlweb_to_wwaw">Demo: GreenGrocer Catalog (NLWeb/MCP → WWAW)</button>
+        <button type="button" class="chip" data-adapt-url="https://openweb-agent-demos-493778987621.us-central1.run.app/wwaw-weather/weather_wwaw" data-adapt-format="wwaw_to_a2a">Demo: Harbor Weather (WWAW → A2A)</button>
+      </div>
+
       <form id="adapter-form" class="toolbar">
         <input id="adapter-url" type="url" placeholder="https://openweb-agent-demos-493778987621.us-central1.run.app/a2a-travel/" required />
         <select id="adapter-format" aria-label="Target conversion format">
@@ -173,6 +195,16 @@
 
       <div id="adapter-status" class="status-line"></div>
       <pre id="adapter-output" class="code-box">// Paste an A2A, NLWeb, or WWAW URL above and click Convert Format</pre>
+
+      <div id="adapter-live-runner" class="sub-box" hidden>
+        <h3 style="margin:0 0 6px;font-size:15px;">Showcase: Run a Live Query Using This Converted Config</h3>
+        <p id="adapter-live-desc" class="status-line" style="margin-bottom:10px;"></p>
+        <form id="adapter-run-form" class="toolbar">
+          <input id="adapter-test-query" type="text" placeholder="Enter a test query..." required />
+          <button type="submit" id="btn-run-adapter-query" class="btn primary">Send Live Request via Converted Config</button>
+        </form>
+        <pre id="adapter-live-output" class="code-box">// Click "Send Live Request via Converted Config" to see the converted config talk to the remote agent live.</pre>
+      </div>
     </section>
 
     <!-- TAB 4: ADD TO YOUR SITE (SDK) -->
@@ -185,7 +217,7 @@
             It hooks into <abbr class="jargon" data-tip="onConsent is the built-in WWAW runtime callback that fires right before your browser contacts a third-party website." title="Built-in WWAW pre-contact callback"><code>engine.onConsent</code></abbr> without modifying the official <code>runtime/</code> folder.
           </p>
           <div class="trust-actions-bar">
-            <a class="btn primary" href="./sdk-demo.html" style="text-decoration:none;">Open Live SDK Demo (Test Safe vs. Rogue Hook Live)</a>
+            <a id="btn-open-sdk-demo" class="btn primary" href="./sdk-demo.html" style="text-decoration:none;">Open Live SDK Demo (Test Safe vs. Rogue Hook Live)</a>
           </div>
         </div>
       </div>

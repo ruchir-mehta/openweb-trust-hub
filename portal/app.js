@@ -32,6 +32,15 @@ const VERDICT_HINTS = {
 
 let lastVerifiedReport = null;
 let currentKeyPair = null;
+let lastAdapterResult = null;
+
+function updateOwnerButtons() {
+  const ownerConfirmed = Boolean(document.querySelector("#chk-confirm-owner")?.checked);
+  const genBtn = document.querySelector("#btn-gen-keys");
+  const signBtn = document.querySelector("#btn-sign-attestation");
+  if (genBtn) genBtn.disabled = !ownerConfirmed;
+  if (signBtn) signBtn.disabled = !(ownerConfirmed && lastVerifiedReport?.sha256 && currentKeyPair);
+}
 
 function initTabs() {
   const tabs = document.querySelectorAll(".tab");
@@ -195,7 +204,7 @@ async function runTrustAudit(overridePin = null) {
 
   document.querySelector("#btn-pin-current").disabled = !result.sha256;
   document.querySelector("#btn-simulate-drift").disabled = !result.sha256;
-  document.querySelector("#btn-sign-attestation").disabled = !(result.sha256 && currentKeyPair);
+  updateOwnerButtons();
 }
 
 function pinCurrentReport() {
@@ -208,23 +217,110 @@ function pinCurrentReport() {
   document.querySelector("#trust-status").textContent = `Pinned SHA-256 ${lastVerifiedReport.sha256.slice(0, 16)}… Now click "Simulate 1-Byte Tamper" to test drift blocking.`;
 }
 
-async function runAdapter() {
-  const targetUrl = document.querySelector("#adapter-url").value.trim();
-  const targetFormat = document.querySelector("#adapter-format").value;
+async function runAdapter(urlOverride = null, formatOverride = null) {
+  const urlInput = document.querySelector("#adapter-url");
+  const formatSelect = document.querySelector("#adapter-format");
+  if (urlOverride !== null && urlInput) urlInput.value = urlOverride;
+  if (formatOverride !== null && formatSelect) formatSelect.value = formatOverride;
+
+  const targetUrl = urlInput.value.trim();
+  const targetFormat = formatSelect.value;
   const status = document.querySelector("#adapter-status");
   const out = document.querySelector("#adapter-output");
+  const liveRunner = document.querySelector("#adapter-live-runner");
+  const liveDesc = document.querySelector("#adapter-live-desc");
+  const liveQueryInput = document.querySelector("#adapter-test-query");
+  const liveOut = document.querySelector("#adapter-live-output");
   if (!targetUrl) return;
 
   status.textContent = `Probing ${targetUrl} and converting format (${targetFormat})…`;
   const res = await translateProtocol({ targetUrl, targetFormat });
   if (!res.ok) {
+    lastAdapterResult = null;
+    if (liveRunner) liveRunner.hidden = true;
     status.textContent = `Adapter error: ${res.reason}`;
     out.textContent = `// Error: ${res.reason}`;
     return;
   }
 
-  status.textContent = `Converted ${res.sourceProtocol.toUpperCase()} → ${res.targetFormat} (${res.artifactName}). Ready to copy into your site.`;
+  lastAdapterResult = res;
+  status.textContent = `Converted ${res.sourceProtocol.toUpperCase()} → ${res.targetFormat} (${res.artifactName}). Ready to copy or test live below.`;
   out.textContent = JSON.stringify(res.output, null, 2);
+
+  if (liveRunner) {
+    if (res.targetFormat === "a2a_to_wwaw" || res.targetFormat === "nlweb_to_wwaw") {
+      liveRunner.hidden = false;
+      const src = res.output?.networkJson?.metadata?.adapter_source || {};
+      if (res.targetFormat === "a2a_to_wwaw") {
+        liveDesc.textContent = `This WWAW config wraps the remote A2A endpoint (${src.service_url}). Send a real task using the generated JSON-RPC template:`;
+        liveQueryInput.value = "Check status of flight SB402";
+      } else {
+        const toolList = res.output?.networkJson?.tools?.[0]?.tools?.[0]?.tools || ["ask"];
+        liveDesc.textContent = `This WWAW config wraps the remote NLWeb/MCP server (${src.mcp_url}) with tools [${toolList.join(", ")}]. Run a real MCP call right now:`;
+        liveQueryInput.value = "apples";
+      }
+      liveOut.textContent = '// Click "Send Live Request via Converted Config" above to execute.';
+    } else {
+      liveRunner.hidden = true;
+    }
+  }
+}
+
+async function runLiveAdapterQuery() {
+  if (!lastAdapterResult) return;
+  const query = document.querySelector("#adapter-test-query")?.value.trim();
+  const liveOut = document.querySelector("#adapter-live-output");
+  if (!query || !liveOut) return;
+
+  const src = lastAdapterResult.output?.networkJson?.metadata?.adapter_source || {};
+  liveOut.textContent = "// Sending live request using converted config…";
+
+  try {
+    if (lastAdapterResult.targetFormat === "a2a_to_wwaw") {
+      const endpoint = src.service_url;
+      const template = structuredClone(lastAdapterResult.output.a2aBridgeRequestTemplate);
+      template.params.message.parts[0].text = query;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(template),
+      });
+      const json = await resp.json();
+      liveOut.textContent = JSON.stringify({
+        usedAdapterNetwork: lastAdapterResult.output.networkName,
+        targetEndpoint: endpoint,
+        requestSent: template,
+        liveResponse: json,
+      }, null, 2);
+    } else if (lastAdapterResult.targetFormat === "nlweb_to_wwaw") {
+      const endpoint = src.mcp_url;
+      const tools = lastAdapterResult.output?.networkJson?.tools?.[0]?.tools?.[0]?.tools || ["ask"];
+      const toolName = tools.includes("ask") ? "ask" : tools[0];
+      const rpc = {
+        jsonrpc: "2.0",
+        id: "adapter-live-1",
+        method: "tools/call",
+        params: {
+          name: toolName,
+          arguments: { query },
+        },
+      };
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(rpc),
+      });
+      const json = await resp.json();
+      liveOut.textContent = JSON.stringify({
+        usedAdapterNetwork: lastAdapterResult.output.networkName,
+        targetEndpoint: endpoint,
+        requestSent: rpc,
+        liveResponse: json,
+      }, null, 2);
+    }
+  } catch (err) {
+    liveOut.textContent = `// Live call failed: ${err?.message || err}`;
+  }
 }
 
 function wireEvents(tour) {
@@ -276,18 +372,21 @@ function wireEvents(tour) {
     document.querySelector("#trust-status").textContent = "Cleared saved SHA-256 pin.";
   });
 
+  document.querySelector("#chk-confirm-owner")?.addEventListener("change", updateOwnerButtons);
+
   document.querySelector("#btn-gen-keys")?.addEventListener("click", async () => {
+    if (!document.querySelector("#chk-confirm-owner")?.checked) return;
     currentKeyPair = await generateSigningKeyPair();
     document.querySelector("#attestation-output").textContent = JSON.stringify(
-      { keyId: currentKeyPair.keyId, publicKeyJwk: currentKeyPair.publicKeyJwk, note: "Private key held in memory only." },
+      { keyId: currentKeyPair.keyId, publicKeyJwk: currentKeyPair.publicKeyJwk, note: "Private key held in memory only—never publish this." },
       null,
       2,
     );
-    document.querySelector("#btn-sign-attestation").disabled = !lastVerifiedReport?.sha256;
+    updateOwnerButtons();
   });
 
   document.querySelector("#btn-sign-attestation")?.addEventListener("click", async () => {
-    if (!currentKeyPair || !lastVerifiedReport?.sha256) return;
+    if (!document.querySelector("#chk-confirm-owner")?.checked || !currentKeyPair || !lastVerifiedReport?.sha256) return;
     const attestation = await signTrustAttestation({
       agentId: lastVerifiedReport.record?.id || lastVerifiedReport.targetUrl,
       issuer: lastVerifiedReport.record?.origin || new URL(lastVerifiedReport.targetUrl).origin,
@@ -299,9 +398,20 @@ function wireEvents(tour) {
     document.querySelector("#attestation-output").textContent = JSON.stringify(attestation, null, 2);
   });
 
+  for (const btn of document.querySelectorAll("[data-adapt-url]")) {
+    btn.addEventListener("click", () => {
+      void runAdapter(btn.dataset.adaptUrl, btn.dataset.adaptFormat || "auto");
+    });
+  }
+
   document.querySelector("#adapter-form")?.addEventListener("submit", (e) => {
     e.preventDefault();
     void runAdapter();
+  });
+
+  document.querySelector("#adapter-run-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    void runLiveAdapterQuery();
   });
 }
 

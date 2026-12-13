@@ -280,9 +280,18 @@ export async function verifyTargetUrl(args, directory, fetchImpl = globalThis.fe
     if (report.record) {
       directory.upsert(report.record, report);
     }
+    const plainFindings = (report.findings || []).map((f) => ({
+      severity: f.severity,
+      reason: f.message,
+    }));
+    const humanSummary = report.findings?.length
+      ? `${report.verdict} (${report.score}/100): ${report.findings.map((f) => f.message).join(" ")}`
+      : `${report.verdict} (${report.score}/100): Passed all deterministic safety and format checks.`;
     return {
       ok: true,
       ...report,
+      humanSummary,
+      plainFindings,
     };
   } catch (err) {
     return {

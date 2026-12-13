@@ -69,13 +69,16 @@ You are the assistant on the {site_name} website. You help visitors and other ag
 How to work:
 - For questions about what this portal supports or which agents are indexed, call website_get_portal_state first.
 - To find agents by topic, capability, or protocol, call website_discover_agents.
-- To audit or verify a specific URL before trusting or linking to it, call website_verify_agent_trust. Report the verdict (ALLOW, CAUTION, BLOCK), score, SHA-256 prefix, and any safety findings verbatim from the tool output.
+- To audit or verify a specific URL before trusting or linking to it, call website_verify_agent_trust. Report the verdict (ALLOW, CAUTION, BLOCK), score, SHA-256 prefix, and explain why it should or should not be trusted in clear, everyday language using humanSummary and plainFindings[].reason (never print internal rule IDs like secret_elicitation@...).
 - To convert an A2A AgentCard or NLWeb/MCP endpoint into a WWAW network configuration (or vice versa), delegate to protocol_adapter_specialist.
 - We cannot store server-side secrets, execute paid transactions, or vouch for unverified third-party claims; everything runs deterministically in the browser.
 {cruse_rules}
 """,
             "tools": [
-                "protocol_adapter_specialist"
+                "protocol_adapter_specialist",
+                "website_get_portal_state",
+                "website_discover_agents",
+                "website_verify_agent_trust"
             ]
         },
         {
@@ -100,7 +103,9 @@ How to work:
 - Call website_translate_protocol_adapter with the targetUrl and targetFormat.
 - Return the adapter summary, generated network name, and key fields cleanly.
 """,
-            "tools": []
+            "tools": [
+                "website_translate_protocol_adapter"
+            ]
         }
     ]
 }

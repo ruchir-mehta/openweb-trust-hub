@@ -99,6 +99,16 @@ const TEMPLATE_CSS = `
     gap: 6px;
     line-height: 1.35;
   }
+  .check-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .check-summary {
+    font-size: 11.5px;
+    color: var(--ot-muted);
+    line-height: 1.35;
+  }
   .dot {
     font-weight: 700;
     flex: 0 0 auto;
@@ -251,9 +261,18 @@ export class AgentTrustCard extends (typeof globalThis.HTMLElement === "function
       const dot = document.createElement("span");
       dot.className = `dot dot-${chk.status || "info"}`;
       dot.textContent = STATUS_SYMBOL[chk.status] || "•";
+      const body = document.createElement("div");
+      body.className = "check-body";
       const txt = document.createElement("span");
       txt.textContent = `L${chk.layer}: ${chk.label}`;
-      li.append(dot, txt);
+      body.appendChild(txt);
+      if (chk.summary) {
+        const sub = document.createElement("span");
+        sub.className = "check-summary";
+        sub.textContent = chk.summary;
+        body.appendChild(sub);
+      }
+      li.append(dot, body);
       list.appendChild(li);
     }
     card.appendChild(list);

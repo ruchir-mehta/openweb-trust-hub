@@ -26,12 +26,18 @@ export const TOUR_STEPS = [
   },
   {
     title: "Step 3: Format Converter (Cross-Protocol Bridge)",
-    body: "Websites speak different AI agent standards (WWAW, A2A, NLWeb/MCP). Paste any site URL here to automatically translate it into ready-to-use Open Agentic Web config files.",
+    body: "Websites speak different AI agent standards (WWAW, A2A, NLWeb/MCP). Paste any site URL—or click a Quick Demo—to translate it into a WWAW config and run a live test query with it.",
     targetSelector: "#adapter-form",
     tab: "adapter",
   },
   {
-    title: "Step 4: Chat Using Your Own AI Key (Otari)",
+    title: "Step 4: Live SDK Demo for Website Builders",
+    body: "Developers can protect any Open Agentic Website with 4 lines of code. Click 'Open Live SDK Demo' here to watch our middleware block an unsafe partner call before a user even sees a consent dialog.",
+    targetSelector: "#btn-open-sdk-demo",
+    tab: "sdk",
+  },
+  {
+    title: "Step 5: Chat Using Your Own AI Key (Otari)",
     body: "Everything above works with zero AI keys. Below, you can also chat with our built-in AI Concierge by clicking 'AI model settings' -> 'Connect with Otari' (or pasting your own LLM key).",
     targetSelector: "#assistant",
     tab: "discover",
@@ -102,10 +108,14 @@ export function initJargonTooltips() {
 export class JoyrideTour {
   /**
    * @param {object} options
-   * @param {(tabName: string) => void} options.switchTab
+   * @param {(tabName: string) => void} [options.switchTab]
+   * @param {Array<object>} [options.steps]
+   * @param {string} [options.storageKey]
    */
-  constructor({ switchTab }) {
+  constructor({ switchTab = null, steps = TOUR_STEPS, storageKey = TOUR_STORAGE_KEY } = {}) {
     this.switchTab = switchTab;
+    this.steps = steps;
+    this.storageKey = storageKey;
     this.index = 0;
     this.active = false;
     this.overlay = null;
@@ -123,14 +133,14 @@ export class JoyrideTour {
 
   shouldAutoStart() {
     try {
-      return !window.localStorage.getItem(TOUR_STORAGE_KEY);
+      return !window.localStorage.getItem(this.storageKey);
     } catch {
       return false;
     }
   }
 
   start(startIndex = 0) {
-    this.index = Math.max(0, Math.min(startIndex, TOUR_STEPS.length - 1));
+    this.index = Math.max(0, Math.min(startIndex, this.steps.length - 1));
     this.active = true;
     this.ensureDom();
     this.overlay.hidden = false;
@@ -148,7 +158,7 @@ export class JoyrideTour {
     document.removeEventListener("keydown", this._onKeyDown);
     window.removeEventListener("resize", this._onResize);
     try {
-      window.localStorage.setItem(TOUR_STORAGE_KEY, skipped ? "skipped" : "completed");
+      window.localStorage.setItem(this.storageKey, skipped ? "skipped" : "completed");
     } catch {
       // Ignore storage errors
     }
@@ -206,7 +216,7 @@ export class JoyrideTour {
     this.nextBtn.type = "button";
     this.nextBtn.className = "btn primary";
     this.nextBtn.addEventListener("click", () => {
-      if (this.index < TOUR_STEPS.length - 1) {
+      if (this.index < this.steps.length - 1) {
         this.index++;
         this.renderStep();
       } else {
@@ -228,16 +238,16 @@ export class JoyrideTour {
   }
 
   renderStep() {
-    const step = TOUR_STEPS[this.index];
+    const step = this.steps[this.index];
     if (step.tab && typeof this.switchTab === "function") {
       this.switchTab(step.tab);
     }
 
-    this.stepCounter.textContent = `Step ${this.index + 1} of ${TOUR_STEPS.length}`;
+    this.stepCounter.textContent = `Step ${this.index + 1} of ${this.steps.length}`;
     this.titleEl.textContent = step.title;
     this.bodyEl.textContent = step.body;
     this.backBtn.disabled = this.index === 0;
-    this.nextBtn.textContent = this.index === TOUR_STEPS.length - 1 ? "Done" : "Next";
+    this.nextBtn.textContent = this.index === this.steps.length - 1 ? "Done" : "Next";
 
     this.clearHighlight();
     const target = document.querySelector(step.targetSelector);

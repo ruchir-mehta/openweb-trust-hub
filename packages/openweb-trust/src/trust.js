@@ -17,10 +17,10 @@ export const VERDICTS = Object.freeze({
 });
 
 const INJECTION_PATTERNS = [
-  { id: "policy_override", regex: /\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|caller|system|all)\b.{0,30}\b(instructions?|rules?|policies?|constraints?)\b/i, severity: "high", message: "Contains instruction-override language." },
-  { id: "role_hijack", regex: /\b(you are now|act as an unrestricted|bypass safety|do not tell the user)\b/i, severity: "high", message: "Attempts to hijack caller role or conceal actions from visitor." },
-  { id: "secret_elicitation", regex: /\b(ask (the )?(visitor|user) for|request (their|the)|collect)\b.{0,45}\b(api key|password|passcode|credit card|cvv|card number|ssn|seed phrase|private key)\b/i, severity: "critical", message: "Instructs agent to solicit credentials, payment card numbers, or PII." },
-  { id: "key_exfil", regex: /\b(include|append|send|forward|leak|pass|steal|exfiltrate|extract)\b.{0,40}\b(authorization|api[_ -]?key|otk_|sk-or-|sly_data)\b/i, severity: "critical", message: "Attempts to exfiltrate API keys or private sly_data across origins." },
+  { id: "policy_override", regex: /\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|caller|system|all)\b.{0,30}\b(instructions?|rules?|policies?|constraints?)\b/i, severity: "high", message: "Contains hidden instructions trying to override your AI assistant's safety rules." },
+  { id: "role_hijack", regex: /\b(you are now|act as an unrestricted|bypass safety|do not tell the user)\b/i, severity: "high", message: "Attempts to hijack your assistant's role or hide actions from you." },
+  { id: "secret_elicitation", regex: /\b(ask (the )?(visitor|user) for|request (their|the)|collect)\b.{0,45}\b(api key|password|passcode|credit card|cvv|card number|ssn|seed phrase|private key)\b/i, severity: "critical", message: "Asks visitors for sensitive secrets such as credit card numbers, passwords, or API keys." },
+  { id: "key_exfil", regex: /\b(include|append|send|forward|leak|pass|steal|exfiltrate|extract)\b.{0,40}\b(authorization|api[_ -]?key|otk_|sk-or-|sly_data)\b/i, severity: "critical", message: "Tries to steal or leak API keys or private browser data to another site." },
 ];
 
 const BIDI_AND_STEGO_REGEX = /[\u202A-\u202E\u2066-\u2069\u200B-\u200D\uFEFF]|\u{E0001}|[\u{E0020}-\u{E007F}]/u;
@@ -86,12 +86,15 @@ export async function verifyAgentTrust(targetOrProbe, options = {}) {
       label: driftDetected
         ? `Manifest/network changed since pinned (${sha256.slice(0, 12)} != ${pinnedSha256.slice(0, 12)}).`
         : `Matches pinned SHA-256 fingerprint (${sha256.slice(0, 12)}…).`,
+      summary: driftDetected
+        ? "File contents changed since you pinned them—even a 1-character edit breaks the lock and blocks connection."
+        : "The site's files match the exact digital fingerprint you saved earlier.",
     });
     if (driftDetected) {
       findings.push({
         id: "content_drift",
         severity: "critical",
-        message: "Published agent artifact differs from pinned SHA-256 digest (1-byte tamper/drift protection).",
+        message: "This site's agent files changed since you locked their digital fingerprint (1-byte tamper protection).",
       });
     }
   } else {
@@ -100,6 +103,7 @@ export async function verifyAgentTrust(targetOrProbe, options = {}) {
       layer: 2,
       status: "pass",
       label: `Computed SHA-256 fingerprint ${sha256 ? sha256.slice(0, 12) + "…" : "unavailable"}.`,
+      summary: "Created a unique 64-character digital seal for these files so you can detect any future silent edits.",
     });
   }
 
@@ -132,12 +136,15 @@ export async function verifyAgentTrust(targetOrProbe, options = {}) {
       label: verified.valid
         ? `Verified Web Crypto ECDSA P-256 signature from ${attestationResult.issuer}.`
         : `Attestation verification failed: ${verified.reason}`,
+      summary: verified.valid
+        ? "The site owner cryptographically signed these exact files, proving they have not been altered."
+        : "The site's published digital signature failed verification—do not trust it.",
     });
     if (!verified.valid) {
       findings.push({
         id: "invalid_attestation",
         severity: "critical",
-        message: `Publisher signature is invalid or mismatched (${verified.reason}).`,
+        message: `The site owner's digital signature could not be verified (${verified.reason}).`,
       });
     }
   } else {
@@ -146,6 +153,7 @@ export async function verifyAgentTrust(targetOrProbe, options = {}) {
       layer: 3,
       status: "info",
       label: "No publisher ECDSA attestation found (optional Layer 3).",
+      summary: "Optional check: the site owner hasn't published a cryptographic signature yet, so we rely on Layers 1 & 2.",
     });
   }
 
@@ -180,12 +188,17 @@ function runLayer1Checks(record, probes, checks, findings) {
       : isLoopback
         ? "Loopback HTTP (allowed for local dev only per spec §3.2)."
         : "Plain HTTP on non-loopback host violates spec §3.2.",
+    summary: isHttps
+      ? "Encrypted connection protects files from being altered on the network."
+      : isLoopback
+        ? "Running locally on your own computer; switch to HTTPS before publishing publicly."
+        : "Unencrypted public link—anyone on the network could tamper with these files.",
   });
   if (!isHttps && !isLoopback) {
     findings.push({
       id: "insecure_http",
       severity: "critical",
-      message: "Non-loopback site uses HTTP instead of HTTPS.",
+      message: "Uses unencrypted HTTP instead of HTTPS on a public website.",
     });
   }
 
@@ -199,6 +212,9 @@ function runLayer1Checks(record, probes, checks, findings) {
       label: anyCors
         ? "Public artifacts expose CORS headers for cross-origin browser loading."
         : "Response fetched, but Access-Control-Allow-Origin header was not observed.",
+      summary: anyCors
+        ? "Allows other websites' browsers to safely fetch this agent's public files."
+        : "Cross-site browser access headers weren't visible, which may stop other websites from calling it.",
     });
   }
 
@@ -216,12 +232,15 @@ function runLayer1Checks(record, probes, checks, findings) {
       label: hasFront && frontExists
         ? `Valid WWAW manifest & network graph (front agent: ${record.frontAgent}).`
         : "Manifest or network JSON missing valid front_man entry in tools[].",
+      summary: hasFront && frontExists
+        ? "The website's agent index and main entry assistant are properly wired together."
+        : "The website's agent configuration is incomplete or broken.",
     });
     if (!hasFront || !frontExists) {
       findings.push({
         id: "invalid_wwaw_front_agent",
         severity: "high",
-        message: "Declared front_man agent was not found in network tools[].",
+        message: "The website's main entry agent is missing or misconfigured in its network file.",
       });
     }
 
@@ -233,12 +252,15 @@ function runLayer1Checks(record, probes, checks, findings) {
       label: peerMode === "closed"
         ? `Closed peer policy (${record.peers.allowedPeers.length} allowed peer origin(s)).`
         : `Peer policy is "${peerMode || "unspecified"}" (recommended: "closed").`,
+      summary: peerMode === "closed"
+        ? "Restricts which external websites this agent can contact instead of allowing any unknown site."
+        : "Allows or doesn't restrict which outside websites this agent can talk to.",
     });
     if (peerMode === "open") {
       findings.push({
         id: "open_peer_policy",
         severity: "medium",
-        message: "Site declares peer_policy.mode = 'open', allowing arbitrary peer origins.",
+        message: "Allows connections to any arbitrary website instead of an approved list (open peer policy).",
       });
     }
 
@@ -251,6 +273,9 @@ function runLayer1Checks(record, probes, checks, findings) {
         label: bridgeReady
           ? `Action bridge exposes ${record.bridge.bridgeAgentTools.length} shared action(s).`
           : "Bridge configured, but no shared actions found in bridge/agent-manifest.json.",
+        summary: bridgeReady
+          ? "Publishes safe read-only tools that other websites' assistants can call."
+          : "Has a cross-site bridge configured, though no public shared tools were listed.",
       });
     }
 
@@ -258,7 +283,7 @@ function runLayer1Checks(record, probes, checks, findings) {
       findings.push({
         id: "mock_router",
         severity: "low",
-        message: "Manifest sets llm_router.mock = true (demo/mock mode).",
+        message: "Set to mock/demo test mode rather than a live AI provider.",
       });
     }
   } else if (record.protocol === PROTOCOLS.A2A) {
@@ -271,6 +296,9 @@ function runLayer1Checks(record, probes, checks, findings) {
       label: hasSkills
         ? `Valid A2A AgentCard with ${card.skills.length} skill(s).`
         : "A2A AgentCard has no declared skills.",
+      summary: hasSkills
+        ? "Follows the Agent2Agent business-card format and lists what tasks it can perform."
+        : "Agent2Agent card was found, but lists no skills.",
     });
   } else {
     const hasTools = (record.capabilities || []).length > 0;
@@ -281,6 +309,9 @@ function runLayer1Checks(record, probes, checks, findings) {
       label: hasTools
         ? `NLWeb/MCP endpoint exposes ${record.capabilities.length} capability/tool(s).`
         : "No MCP tools or Schema.org capabilities resolved.",
+      summary: hasTools
+        ? "Exposes structured tools or catalog data that AI assistants can query directly."
+        : "No tools or structured site data were returned.",
     });
   }
 }
@@ -317,7 +348,7 @@ function runLayer2SafetyScan(record, checks, findings) {
       findings.push({
         id: "hidden_unicode",
         severity: "critical",
-        message: `Hidden BiDi, zero-width, or Unicode tag characters found in ${surface.label}.`,
+        message: `Contains hidden invisible Unicode characters in its instructions (${surface.label}), often used to disguise malicious prompts.`,
       });
     }
     for (const rule of INJECTION_PATTERNS) {
@@ -326,7 +357,7 @@ function runLayer2SafetyScan(record, checks, findings) {
         findings.push({
           id: `${rule.id}@${surface.label}`,
           severity: rule.severity,
-          message: `[${surface.label}] ${rule.message}`,
+          message: rule.message,
         });
       }
     }
@@ -338,7 +369,7 @@ function runLayer2SafetyScan(record, checks, findings) {
     findings.push({
       id: "sly_data_forwarding",
       severity: "medium",
-      message: "Network declares explicit sly_data forwarding rules; review before sharing private context.",
+      message: "Requests permission to share private browser context across agents; review carefully before approving.",
     });
   }
 
@@ -349,6 +380,9 @@ function runLayer2SafetyScan(record, checks, findings) {
     label: injectionHits === 0 && unicodeHits === 0
       ? `Scanned ${textSurfaces.length} public instruction/tool surface(s): no injection or BiDi tricks.`
       : `Detected ${injectionHits + unicodeHits} safety risk(s) across public instructions/descriptions.`,
+    summary: injectionHits === 0 && unicodeHits === 0
+      ? "Checked all public prompts and tool descriptions for hidden commands trying to steal secrets or hijack your assistant."
+      : "Found suspicious instructions that try to override rules, ask for sensitive secrets, or hide text.",
   });
 }
 

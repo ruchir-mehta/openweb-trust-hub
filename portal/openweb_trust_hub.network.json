@@ -40,9 +40,12 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You help visitors and other agentic sites find trustworthy agents across WWAW (agent-manifest.json), A2A (agent-card.json), and NLWeb/MCP (/mcp + Schema.org), verify their safety before consent, and generate WWAW adapter configurations.\n{grounding_rules}\nHow to work:\n- For questions about what this portal supports or which agents are indexed, call website_get_portal_state first.\n- To find agents by topic, capability, or protocol, call website_discover_agents.\n- To audit or verify a specific URL before trusting or linking to it, call website_verify_agent_trust. Report the verdict (ALLOW, CAUTION, BLOCK), score, SHA-256 prefix, and any safety findings verbatim from the tool output.\n- To convert an A2A AgentCard or NLWeb/MCP endpoint into a WWAW network configuration (or vice versa), delegate to protocol_adapter_specialist.\n- We cannot store server-side secrets, execute paid transactions, or vouch for unverified third-party claims; everything runs deterministically in the browser.\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You help visitors and other agentic sites find trustworthy agents across WWAW (agent-manifest.json), A2A (agent-card.json), and NLWeb/MCP (/mcp + Schema.org), verify their safety before consent, and generate WWAW adapter configurations.\n{grounding_rules}\nHow to work:\n- For questions about what this portal supports or which agents are indexed, call website_get_portal_state first.\n- To find agents by topic, capability, or protocol, call website_discover_agents.\n- To audit or verify a specific URL before trusting or linking to it, call website_verify_agent_trust. Report the verdict (ALLOW, CAUTION, BLOCK), score, SHA-256 prefix, and explain why it should or should not be trusted in clear, everyday language using humanSummary and plainFindings[].reason (never print internal rule IDs like secret_elicitation@...).\n- To convert an A2A AgentCard or NLWeb/MCP endpoint into a WWAW network configuration (or vice versa), delegate to protocol_adapter_specialist.\n- We cannot store server-side secrets, execute paid transactions, or vouch for unverified third-party claims; everything runs deterministically in the browser.\n{cruse_rules}\n",
       "tools": [
-        "protocol_adapter_specialist"
+        "protocol_adapter_specialist",
+        "website_get_portal_state",
+        "website_discover_agents",
+        "website_verify_agent_trust"
       ]
     },
     {
@@ -63,7 +66,25 @@
         }
       },
       "instructions": "\nYou help the {site_name} assistant translate between WWAW, A2A, and NLWeb/MCP formats. Your answer goes to that assistant.\n{grounding_rules}\nHow to work:\n- Call website_translate_protocol_adapter with the targetUrl and targetFormat.\n- Return the adapter summary, generated network name, and key fields cleanly.\n",
-      "tools": []
+      "tools": [
+        "website_translate_protocol_adapter"
+      ]
+    },
+    {
+      "name": "website_get_portal_state",
+      "toolbox": "website_get_portal_state"
+    },
+    {
+      "name": "website_discover_agents",
+      "toolbox": "website_discover_agents"
+    },
+    {
+      "name": "website_verify_agent_trust",
+      "toolbox": "website_verify_agent_trust"
+    },
+    {
+      "name": "website_translate_protocol_adapter",
+      "toolbox": "website_translate_protocol_adapter"
     }
   ]
 }

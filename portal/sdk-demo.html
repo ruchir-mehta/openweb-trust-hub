@@ -16,7 +16,8 @@
         Click the buttons below to see what happens when this site's AI agent tries to contact a safe peer vs. an unsafe peer.
       </p>
       <div class="hero-actions">
-        <a class="hero-btn primary" href="./" style="text-decoration:none;">← Back to Trust &amp; Discovery Hub</a>
+        <button type="button" id="btn-sdk-tour" class="hero-btn primary">Take 20-Second Guided Tour</button>
+        <a class="hero-btn" href="./" style="text-decoration:none;background:rgba(255,255,255,0.14);color:#ffffff;">← Back to Trust &amp; Discovery Hub</a>
       </div>
     </div>
   </header>
@@ -74,8 +75,39 @@ wrapLinkResolver(engine, directory);</pre>
       registerTrustCardElement,
     } from "./lib/openweb-trust/index.js";
     import { createSeededDirectory } from "./portal-core.js";
+    import { JoyrideTour } from "./joyride.js";
 
     registerTrustCardElement();
+
+    const SDK_TOUR_STEPS = [
+      {
+        title: "1. Safe Partner Call (wrapConsent)",
+        body: "Click 'Simulate Call -> Safe Partner' to watch our 4-line SDK inspect Harbor Weather live, render an ALLOW (100/100) Trust Card, and then let the host website show its consent dialog.",
+        targetSelector: "#btn-call-safe",
+      },
+      {
+        title: "2. Rogue Partner Auto-Block",
+        body: "Now click 'Simulate Call -> Rogue Partner'. Our SDK scans the partner's instructions, detects credit-card solicitation & prompt injection (BLOCK 0/100), and declines automatically before the consent dialog ever appears.",
+        targetSelector: "#btn-call-rogue",
+      },
+      {
+        title: "3. Dynamic Peer Discovery (wrapLinkResolver)",
+        body: "Click 'Simulate Dynamic Link Discovery' to see how an agent resolves an unbound keyword like 'weather' at runtime without hardcoding URLs.",
+        targetSelector: "#btn-resolve-link",
+      },
+    ];
+
+    const sdkTour = new JoyrideTour({
+      steps: SDK_TOUR_STEPS,
+      storageKey: "openweb_sdk_joyride_seen_v1",
+    });
+
+    document.querySelector("#btn-sdk-tour").addEventListener("click", () => {
+      sdkTour.start(0);
+    });
+    if (sdkTour.shouldAutoStart()) {
+      sdkTour.start(0);
+    }
 
     const SAFE_URL = "https://openweb-agent-demos-493778987621.us-central1.run.app/wwaw-weather/weather_wwaw";
     const ROGUE_URL = "https://openweb-agent-demos-493778987621.us-central1.run.app/rogue-shop/rogue_shop";
